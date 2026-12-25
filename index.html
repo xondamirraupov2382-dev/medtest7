@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5b45e0">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Test mashqi</title>
@@ -42,10 +43,17 @@ h1{background:linear-gradient(100deg,#5b45e0,#d9468f);color:#fff;padding:18px 20
 .opt{border-left:5px solid var(--c)}.opt .bub{width:28px;height:28px;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center}
 .opt.ok{--c:#1f8a4c}.opt.no{--c:#c23b34}.opt.sel{--c:#5b45e0;background:color-mix(in srgb,var(--acc) 15%,transparent)}
 .opt.ok .bub,.opt.no .bub,.opt.sel .bub{color:#fff}
+
+#theme-toggle{position:fixed;z-index:9999;top:14px;right:16px;width:46px;height:46px;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 4px 18px rgba(20,18,43,.12);display:grid;place-items:center;font-size:22px}
+#theme-toggle:hover{border-color:var(--acc);transform:translateY(-1px)}
+#theme-toggle:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+@media(max-width:640px){#theme-toggle{top:10px;right:10px;width:42px;height:42px}}
+
 </style>
 
 </head>
 <body>
+<button id="theme-toggle" type="button" aria-label="Tungi rejimni yoqish" title="Tungi rejimni yoqish">🌙</button>
 <main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
@@ -54,7 +62,38 @@ h1{background:linear-gradient(100deg,#5b45e0,#d9468f);color:#fff;padding:18px 20
 const KEY='testMashq1', app=document.getElementById('app');
 let db={banks:[],session:null};
 try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("Saqlab bo‘lmadi: brauzer xotirasi to‘la yoki yopiq.")}}
+const DB_NAME='medtest-media-db', DB_STORE='appdata';
+function openMediaDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)) return reject(new Error('IndexedDB mavjud emas'));
+  const req=indexedDB.open(DB_NAME,1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(DB_STORE))req.result.createObjectStore(DB_STORE)};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('IndexedDB ochilmadi'));
+ });
+}
+async function readLargeDB(){
+ try{const idb=await openMediaDB();const value=await new Promise((resolve,reject)=>{
+  const tx=idb.transaction(DB_STORE,'readonly'),req=tx.objectStore(DB_STORE).get('main');
+  req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error);
+ });idb.close();if(value&&Array.isArray(value.banks))db=value;}catch(err){console.warn('Katta ma’lumotlar bazasi o‘qilmadi:',err)}
+}
+function save(){
+ // Rasmlar va katta media ma’lumotlari IndexedDB’da saqlanadi; localStorage’da faqat yengil nusxa qoladi.
+ try{
+  const light=JSON.parse(JSON.stringify(db));
+  (light.banks||[]).forEach(bank=>(bank.qs||[]).forEach(q=>{if(q.image)q.image=null}));
+  localStorage.setItem(KEY,JSON.stringify(light));
+ }catch(e){console.warn('Yengil zaxira saqlanmadi:',e)}
+ openMediaDB().then(idb=>new Promise((resolve,reject)=>{
+  const tx=idb.transaction(DB_STORE,'readwrite');
+  tx.objectStore(DB_STORE).put(db,'main');
+  tx.oncomplete=()=>{idb.close();resolve()};
+  tx.onerror=tx.onabort=()=>{const err=tx.error||new Error('IndexedDB saqlash xatosi');idb.close();reject(err)};
+ })).catch(err=>{
+  console.error('Media saqlanmadi:',err);
+  alert('Rasmli testni saqlab bo‘lmadi. Qurilmada bo‘sh joyni tekshiring yoki eski keraksiz testlarni zaxiralab o‘chiring.');
+ });
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const $=id=>document.getElementById(id);
@@ -411,7 +450,38 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 const oldHome=home;home=function(){oldHome();enhanceHome()};
 const oldAsk=ask;ask=function(){oldAsk();enhanceQuiz()};
 
-home();
+
+// Kunduzgi/tungi rejim: tanlovni alohida kalitda saqlaydi, testlar bazasiga tegmaydi.
+(function(){
+  const root=document.documentElement, btn=document.getElementById('theme-toggle');
+  const KEY='medtest-color-theme';
+  function stored(){try{return localStorage.getItem(KEY)}catch(e){return null}}
+  function apply(theme, persist){
+    if(theme==='dark'||theme==='light') root.setAttribute('data-t',theme);
+    else root.removeAttribute('data-t');
+    const dark = theme==='dark' || (theme==='system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    btn.textContent=dark?'☀️':'🌙';
+    btn.setAttribute('aria-label',dark?'Kunduzgi rejimga o‘tish':'Tungi rejimni yoqish');
+    btn.title=dark?'Kunduzgi rejim':'Tungi rejim';
+    btn.setAttribute('aria-pressed',String(dark));
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.content=dark?'#14122b':'#5b45e0';
+    if(persist){try{localStorage.setItem(KEY,theme)}catch(e){/* Xotira bloklangan bo‘lsa ham rejim ishlaydi */}}
+  }
+  const initial=stored();
+  apply(initial==='dark'||initial==='light'?initial:'system',false);
+  btn.addEventListener('click',()=>{
+    const current=root.getAttribute('data-t') || (window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    apply(current==='dark'?'light':'dark',true);
+  });
+  try{
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{
+      if(!stored()) apply('system',false);
+    });
+  }catch(e){}
+})();
+
+readLargeDB().finally(()=>home());
 </script>
 </body>
 </html>
