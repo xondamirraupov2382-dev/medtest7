@@ -1,0 +1,10 @@
+{
+  "name": "MedTest — Tibbiy test mashqi",
+  "short_name": "MedTest",
+  "description": "Tibbiyot talabalari uchun test va takrorlash platformasi",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f3ff",
+  "theme_color": "#5b45e0",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5b45e0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Test mashqi</title>
+<style>
+:root{--bg:#f4f3ff;--card:#fff;--ink:#1a1a1a;--mut:#6f7275;--line:#e2e0f5;--acc:#5b45e0;--ok:#eaf6ee;--okb:#24884a;--no:#fcecea;--nob:#c23b34;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#14122b;--card:#1f1c3d;--ink:#ececea;--mut:#94979a;--line:#353160;--acc:#a797ff;--ok:#17301f;--okb:#5cbf80;--no:#38201f;--nob:#ec7d76;color-scheme:dark}}
+:root[data-t=dark]{--bg:#14122b;--card:#1f1c3d;--ink:#ececea;--mut:#94979a;--line:#353160;--acc:#a797ff;--ok:#17301f;--okb:#5cbf80;--no:#38201f;--nob:#ec7d76;color-scheme:dark}
+:root[data-t=light]{--bg:#f4f3ff;--card:#fff;--ink:#1a1a1a;--mut:#6f7275;--line:#e2e0f5;--acc:#5b45e0;--ok:#eaf6ee;--okb:#24884a;--no:#fcecea;--nob:#c23b34;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:600px;margin:auto;padding:40px 20px}
+h1{font-size:1.5rem;font-weight:600;letter-spacing:-.02em;margin:0 0 28px}
+h2{font-size:1rem;font-weight:600;margin:0 0 6px;overflow-wrap:anywhere}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:12px}
+button,input,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 14px}
+select{width:100%;background:var(--card)}input[type=file]{width:100%;border-style:dashed}
+button{cursor:pointer;min-height:44px}button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.main{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.opt{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:8px 0;padding:12px 14px}
+.bub{flex:none;width:24px;color:var(--mut);font-weight:600;font-size:.85rem}
+.opt.sel{border-color:var(--acc)}.opt.sel .bub{color:var(--acc)}
+.opt.ok{background:var(--ok);border-color:var(--okb)}.opt.ok .bub{color:var(--okb)}
+.opt.no{background:var(--no);border-color:var(--nob)}.opt.no .bub{color:var(--nob)}
+label{display:block;margin:12px 0}label input[type=number]{width:100px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mut{color:var(--mut);font-size:.875rem}
+progress{display:block;width:100%;height:3px;margin-bottom:20px;border:0;appearance:none;background:var(--line)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--acc)}
+progress::-moz-progress-bar{background:var(--acc)}
+.q{white-space:pre-wrap;font-weight:600;font-size:1.1rem;margin-top:0}.match-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,1fr);gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.match-row select{min-width:0;width:100%}.match-row small{grid-column:1/-1;color:var(--mut)}.sequence-picked{padding:10px;border-radius:9px;background:var(--glow);font-size:.9rem;overflow-wrap:anywhere}.q-image{display:block;max-width:100%;max-height:440px;object-fit:contain;margin:12px auto;border-radius:10px;border:1px solid var(--line);background:#fff}
+h1{background:linear-gradient(100deg,#5b45e0,#d9468f);color:#fff;padding:18px 20px;border-radius:14px;overflow-wrap:anywhere}
+.main{background:linear-gradient(100deg,#5b45e0,#c2367d);border:0;color:#fff}
+.opt{--c:#2f6fed}.opt:nth-of-type(4n+2){--c:#d9468f}.opt:nth-of-type(4n+3){--c:#d97706}.opt:nth-of-type(4n){--c:#0d9488}
+.opt{border-left:5px solid var(--c)}.opt .bub{width:28px;height:28px;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center}
+.opt.ok{--c:#1f8a4c}.opt.no{--c:#c23b34}.opt.sel{--c:#5b45e0;background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.opt.ok .bub,.opt.no .bub,.opt.sel .bub{color:#fff}
+</style>
+
+</head>
+<body>
+<main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const KEY='testMashq1', app=document.getElementById('app');
+let db={banks:[],session:null};
+try{db=JSON.parse(localStorage.getItem(KEY))||db}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert("Saqlab bo‘lmadi: brauzer xotirasi to‘la yoki yopiq.")}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=id=>document.getElementById(id);
+
+/* To‘g‘ri javoblar massiv ko‘rinishida saqlanadi: bir yoki bir nechta variant */
+function parseHemis(t){
+  return t.split(/\+{4,}/).map(b=>{
+    const p=b.split(/={4,}/).map(s=>s.trim()).filter(Boolean);
+    const raw=p.slice(1), a=[];
+    raw.forEach((v,i)=>{if(v.startsWith('#'))a.push(i)});
+    return {q:p[0],o:raw.map(v=>v.replace(/^#\s*/,'')),a};
+  });
+}
+/* 2-format: 1. savol / *A) to‘g‘ri variant (bir nechta * mumkin) */
+function parseNumbered(t){
+  const res=[];let c=null;
+  for(let line of t.split('\n')){
+    line=line.trim();if(!line)continue;
+    let m;
+    if(c&&(m=line.match(/^(?:to['‘’`]?g['‘’`]?ri\s+)?(?:javob|answer|ответ)\s*[:\-]\s*([A-HА-Г](?:\s*[,; ]\s*[A-HА-Г])*)/i))){
+      m[1].split(/[,;\s]+/).filter(Boolean).forEach(k=>{const i=c.l.indexOf(k.toUpperCase());if(i>=0&&!c.a.includes(i))c.a.push(i)});continue}
+    if(c&&(m=line.match(/^([*+#]\s*)?([A-Ha-hА-Га-г])\s*[).]\s*(.+)$/)||line.match(/^([*+#]\s*)?(-)\s+(.+)$/))){
+      let text=m[3],right=!!m[1];
+      if(/\s*[*+]$/.test(text)){right=true;text=text.replace(/\s*[*+]$/,'')}
+      if(right)c.a.push(c.o.length);
+      c.o.push(text);c.l.push(m[2].toUpperCase());continue}
+    if(c&&c.o.length&&(m=line.match(/^([*+#])\s*(.+)$/))){c.a.push(c.o.length);c.o.push(m[2]);c.l.push('');continue}
+    if(m=line.match(/^\d+\s*[).]\s*(.+)$/)){c={q:m[1],o:[],l:[],a:[]};res.push(c);continue}
+    if(c){if(c.o.length)c.o[c.o.length-1]+=' '+line;else c.q+='\n'+line}
+  }
+  return res;
+}
+/* 3-format: #savol, -noto‘g‘ri javob, +to‘g‘ri javob (bir nechta + mumkin) */
+function parseHash(t){
+ const blocks=t.replace(/\r/g,'').split(/(?=^\s*#)/m).filter(x=>x.trim()),res=[];
+ for(const block of blocks){
+  const imageMatch=block.match(/\[\[IMAGE:([\s\S]*?)\]\]/);const image=imageMatch?imageMatch[1]:null;
+  const lines=block.split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('[[IMAGE:'));if(!lines.length)continue;
+  const q=lines[0].replace(/^#/,'').trim();
+  if(lines.some(x=>x.startsWith('>'))){
+   const left=lines.filter(x=>x.startsWith('>')).map(x=>x.slice(1).trim()).map(x=>x.match(/^(\d+)\s+(.+)$/)).filter(Boolean);
+   const right=lines.filter(x=>x.startsWith('~')).map(x=>x.slice(1).trim()).map(x=>x.match(/^(\d+)\s+(.+)$/)).filter(Boolean);
+   const rightByNumber=new Map(right.map(x=>[+x[1],x[2]]));
+   const pairs=left.filter(x=>rightByNumber.has(+x[1]));
+   if(pairs.length)res.push({q,o:right.map(x=>x[2]),a:pairs.map(x=>right.findIndex(r=>+r[1]===+x[1])),matchLeft:pairs.map(x=>x[2]),matchAnswer:pairs.map(x=>right.findIndex(r=>+r[1]===+x[1])),type:'matching',image});
+  }else if(lines.some(x=>x.startsWith('='))){
+   const opts=lines.filter(x=>x.startsWith('=')).map(x=>{const m=x.slice(1).trim().match(/^(\d+)\s+(.+)$/);return m?{n:+m[1],v:m[2]}:null}).filter(Boolean).sort((x,y)=>x.n-y.n);
+   if(opts.length>1)res.push({q,o:opts.map(x=>x.v),a:opts.map((_,i)=>i),type:'order',image});
+  }else if(lines.some(x=>x.startsWith('?'))){
+   const ans=lines.find(x=>x.startsWith('?')).slice(1).trim();if(ans)res.push({q,o:[ans],a:[0],type:'written',image});
+  }else{
+   const opts=lines.slice(1).filter(x=>x[0]==='+'||x[0]==='-');
+   if(opts.length>1)res.push({q,o:opts.map(x=>x.slice(1).trim()),a:opts.map((x,i)=>x[0]==='+'?i:-1).filter(i=>i>=0),type:'choice',image});
+  }
+ }return res;
+}
+const parse=t=>{t=t.replace(/\r/g,'');if(/={4,}/.test(t))return parseHemis(t);return /^\s*#/m.test(t)?parseHash(t):parseNumbered(t)};
+const correctSet=q=>Array.isArray(q.a)?q.a:[q.a];
+const isCorrect=(picked,q)=>{let a=correctSet(q),p=Array.isArray(picked)?picked:picked===null?[]:[picked];if(q.type==='order'||q.type==='matching')return a.length===p.length&&a.every((v,i)=>v===p[i]);a=a.slice().sort((x,y)=>x-y);p=p.slice().sort((x,y)=>x-y);return a.length===p.length&&a.every((v,i)=>v===p[i])};
+
+async function makeSmallImage(dataUrl,maxSide=1000,quality=.76){
+  return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const scale=Math.min(1,maxSide/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*scale));c.height=Math.max(1,Math.round(im.height*scale));c.getContext('2d').drawImage(im,0,0,c.width,c.height);resolve(c.toDataURL('image/jpeg',quality))};im.onerror=reject;im.src=dataUrl});
+}
+let ocrWorkerPromise=null;
+async function getOCRWorker(){
+ if(!window.Tesseract)throw new Error('OCR kutubxonasi yuklanmadi. Internetni tekshirib qayta urinib ko‘ring.');
+ if(!ocrWorkerPromise)ocrWorkerPromise=Tesseract.createWorker('uzb_cyrl+uzb+rus+eng',1,{logger:m=>{if(m.status==='recognizing text'&&$('msg'))$('msg').textContent='OCR: '+Math.round((m.progress||0)*100)+'%'}});
+ return ocrWorkerPromise;
+}
+async function readFile(f){
+ const n=f.name.toLowerCase();
+ if(n.endsWith('.txt')){const buf=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1251').decode(buf)}}
+ if(n.endsWith('.docx')){
+   const arrayBuffer=await f.arrayBuffer();
+   const html=(await mammoth.convertToHtml({arrayBuffer})).value;
+   const d=new DOMParser().parseFromString(html,'text/html');let out='';
+   const walk=node=>{if(node.nodeType===Node.TEXT_NODE)return node.nodeValue||'';if(node.nodeType!==Node.ELEMENT_NODE)return '';if(node.tagName==='IMG'){const src=node.getAttribute('src')||'';return src.startsWith('data:image/')?'\n[[IMAGE:'+src+']]\n':''}return [...node.childNodes].map(walk).join('')};
+   for(const child of d.body.childNodes){out+=walk(child);if(child.nodeType===Node.ELEMENT_NODE&&/^(P|DIV|LI|H[1-6]|TR)$/.test(child.tagName))out+='\n'}
+   if(!out.trim())return (await mammoth.extractRawText({arrayBuffer})).value;
+   return out;
+ }
+ if(n.endsWith('.pdf')){
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+   for(let p=1;p<=pdf.numPages;p++){
+     if($('msg'))$('msg').textContent=`PDF: ${p}/${pdf.numPages}-sahifa o‘qilmoqda...`;
+     const page=await pdf.getPage(p),viewport=page.getViewport({scale:1.65});
+     const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+     await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+     const pageImage=await makeSmallImage(canvas.toDataURL('image/jpeg',.82),1100,.72);
+     let text='';let lastY=null;for(const item of (await page.getTextContent()).items){const y=item.transform[5];if(lastY!==null&&Math.abs(y-lastY)>3)text+='\n';text+=item.str+' ';lastY=y}
+     if(text.replace(/\s/g,'').length<35){
+       if($('msg'))$('msg').textContent=`PDF ${p}/${pdf.numPages}: rasm ichidagi matn OCR qilinmoqda...`;
+       const worker=await getOCRWorker();text=(await worker.recognize(canvas)).data.text;
+     }
+     // PDF sahifasidagi rasm savollarga biriktiriladi; matnli PDF matni bevosita olinadi.
+     text=text.replace(/#/g,'[[IMAGE:'+pageImage+']]\n#');
+     out+=text+'\n';
+   }
+   return out;
+ }
+ throw new Error('Faqat DOCX yoki PDF (TXT ham mumkin) fayl yuklang.');
+}
+async function importTestFile(f,statusEl){
+ if(statusEl)statusEl.textContent='Fayl o‘qilmoqda...';
+ const all=parse(await readFile(f));
+ const qs=all.filter(x=>x.q&&x.o&&x.o.length>=1&&correctSet(x).length>0).map(({q,o,a,type,image})=>({q,o,a,type,image:image||null}));
+ if(!qs.length)throw new Error('Savol topilmadi. Savollar #, to‘g‘ri javoblar + va noto‘g‘ri javoblar - bilan belgilanganini tekshiring.');
+ db.banks.push({name:f.name,qs,wrong:[]});save();
+ if(statusEl)statusEl.textContent=`${qs.length} ta savol topildi va saqlandi.`;
+ home();
+}
+
+const setTheme=()=>{if(db.theme)document.documentElement.dataset.t=db.theme};setTheme();
+let timer;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select'))return;
+  const o=app.querySelectorAll('[data-k]')[+e.key-1];if(o)o.click();
+  if(e.key==='ArrowRight'&&$('next'))$('next').click();
+});
+function backup(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+  a.download='test-mashq-zaxira.json';a.click();
+}
+async function restore(e){
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(d.banks)||!d.banks.every(b=>Array.isArray(b.qs)&&Array.isArray(b.wrong)))throw 0;
+    d.banks.forEach(b=>{if(!db.banks.some(x=>x.name===b.name))db.banks.push(b)});
+    save();home();
+  }catch(err){alert('Bu zaxira fayli emas.')}
+}
+function home(){
+  document.onkeydown=null;
+  clearInterval(timer);
+  const s=db.session;
+  app.innerHTML=`${s?`<div class="box"><p>Tugallanmagan test: ${s.i+1}/${s.items.length}-savol</p><button class="main" id="res">Davom ettirish</button></div>`:''}`;
+  if(s)$('res').onclick=ask;
+}
+
+function setup(b){
+  const bank=db.banks[b],n=bank.qs.length;
+  app.innerHTML=`<h1>${esc(bank.name)}</h1><div class="box"><p>Faylda <b>${n} ta savol</b> bor.</p><p id="note" class="mut"></p>
+  <div class="row"><label>Nechanchidan <input type="number" id="from" value="1" min="1" max="${n}"></label><label>Nechanchigacha <input type="number" id="to" value="${n}" min="1" max="${n}"></label></div>
+  <label>Savollar tartibi<select id="qo"><option value="">Ketma-ket</option><option value="1">Aralash</option></select></label>
+  <label>Javob variantlari<select id="oo"><option value="">Ketma-ket</option><option value="1">Aralash</option></select></label>
+  <label>Rejim<select id="mode"><option value="">Mashq: javob darrov tekshiriladi</option><option value="1">Imtihon: natija oxirida</option></select></label>
+  <label>Imtihon vaqti, daqiqa <input type="number" id="min" value="30" min="1"></label>
+  <div class="row"><button class="main" id="go">Boshlash</button><button id="back">Orqaga</button></div></div>`;
+  $('back').onclick=home;
+  $('go').onclick=()=>{
+    const f=+$('from').value,t=+$('to').value;
+    if(!(f>=1&&t<=n&&f<=t)){$('note').textContent=`Oraliq 1 dan ${n} gacha bo‘lsin.`;return}
+    const min=$('mode').value?Math.max(1,+$('min').value||30):0;
+    start(b,Array.from({length:t-f+1},(_,i)=>f-1+i),!!$('qo').value,!!$('oo').value,min);
+  };
+}
+
+function start(b,ids,mixQ,mixO,min){
+  if(mixQ)shuffle(ids);
+  const items=ids.map(id=>{const q=db.banks[b].qs[id],order=q.o.map((_,i)=>i);return {id,order:mixO?shuffle(order):order,pick:q.type==='matching'?Array(q.matchLeft.length).fill(null):null,sequence:[]}});
+  db.session={b,items,i:0,mixO,end:min?Date.now()+min*60000:0};save();ask();
+}
+
+function ask(){
+  const s=db.session,bank=db.banks[s.b],it=s.items[s.i],q=bank.qs[it.id],ex=!!s.end;
+  const multi=q.type==='choice'&&correctSet(q).length>1, picked=Array.isArray(it.pick)?it.pick:it.pick===null?[]:[it.pick];
+  const done=!ex&&it.checked;
+  clearInterval(timer);
+  app.innerHTML=`<p class="mut">${s.i+1} / ${s.items.length} (fayldagi ${it.id+1}-savol) <b id="clock"></b></p><progress max="${s.items.length}" value="${s.i+(done?1:0)}"></progress>
+  <div class="box"><p class="q">${esc(q.q)}</p>${q.image?`<img class="q-image" src="${q.image}" alt="Savol rasmi">`:""}${multi?`<p class="mut"><b>${correctSet(q).length} ta to‘g‘ri javobni belgilang.</b></p>`:''}
+  ${q.type==='written'?`<input id="written-answer" placeholder="Javobni yozing" value="${esc(it.written||'')}" ${done?'disabled':''} style="width:100%">${!done?'<button class="main" id="written-check" style="width:100%;margin-top:10px">Javobni tekshirish</button>':''}`:
+  q.type==='matching'?`${q.matchLeft.map((left,i)=>`<div class="match-row"><b>${i+1}. ${esc(left)}</b><select class="match-select" data-match="${i}" ${done?'disabled':''}><option value="">Javobni tanlang</option>${it.order.map(k=>`<option value="${k}" ${it.pick&&it.pick[i]===k?'selected':''}>${esc(q.o[k])}</option>`).join('')}</select>${done?`<small>${it.pick&&it.pick[i]===q.matchAnswer[i]?'✓ To‘g‘ri':'To‘g‘ri javob: '+esc(q.o[q.matchAnswer[i]])}</small>`:''}</div>`).join('')}${!done&&!ex?'<button class="main" id="check" style="width:100%;margin-top:12px">Moslikni tekshirish</button>':''}`:
+  q.type==='order'?`<p class="mut">Variantlarni to‘g‘ri ketma-ketlikda birma-bir bosing.</p><p class="sequence-picked">Tanlangan tartib: <b>${(it.sequence||[]).map((k,i)=>(i+1)+'. '+esc(q.o[k])).join(' → ')||'Hali tanlanmagan'}</b></p>${it.order.map((k,n)=>`<button class="opt ${done?(correctSet(q).includes(k)?'ok':(it.sequence||[]).includes(k)?'no':''):((it.sequence||[]).includes(k)?'sel':'')}" data-k="${k}" ${done||(it.sequence||[]).includes(k)?'disabled':''}><span class="bub">${(it.sequence||[]).indexOf(k)>=0?(it.sequence||[]).indexOf(k)+1:'ABCDEFGHIJ'[n]||n+1}</span><span>${esc(q.o[k])}</span></button>`).join('')}${!done&&!ex?'<div class="row"><button id="undo-seq">Oxirgisini bekor qilish</button><button class="main" id="check" style="flex:1">Tartibni tekshirish</button></div>':''}`:
+  it.order.map((k,n)=>`<button class="opt ${done?(correctSet(q).includes(k)?'ok':picked.includes(k)?'no':''):picked.includes(k)?'sel':''}" data-k="${k}" ${done?'disabled':''}><span class="bub">${done?(correctSet(q).includes(k)?'✓':picked.includes(k)?'✗':'ABCDEFGHIJ'[n]||n+1):picked.includes(k)?'✓':'ABCDEFGHIJ'[n]||n+1}</span><span>${esc(q.o[k])}</span></button>`).join('')}
+  ${multi&&!done&&!ex?'<button class="main" id="check" style="width:100%;margin-top:10px">Javobni tekshirish</button>':''}
+  ${done?`<p><b>${isCorrect(picked,q)?'To‘g‘ri javob!':'Noto‘g‘ri javob.'}</b></p>`:''}</div>
+  <div class="row">${ex&&s.i?'<button id="prev">Oldingi</button>':''}${done||ex?`<button class="main" id="next">${s.i+1<s.items.length?'Keyingi savol':'Natijani ko‘rish'}</button>`:''}<button id="quit">Bosh sahifa</button></div>`;
+  if($('written-check'))$('written-check').onclick=()=>{it.written=$('written-answer').value.trim();it.pick=it.written.toLowerCase()===String(q.o[0]).trim().toLowerCase()?0:null;it.checked=true;bumpDone();const w=bank.wrong.indexOf(it.id);if(isCorrect(it.pick,q)){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(it.id);save();ask()};
+  $('quit').onclick=home;
+  app.querySelectorAll('[data-match]').forEach(x=>x.onchange=()=>{it.pick[+x.dataset.match]=x.value===''?null:+x.value;save()});
+  if($('undo-seq'))$('undo-seq').onclick=()=>{it.sequence=it.sequence||[];it.sequence.pop();it.pick=it.sequence.slice();save();ask()};
+  app.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{
+    if(q.type==='order'){it.sequence=it.sequence||[];it.sequence.push(+x.dataset.k);it.pick=it.sequence.slice();save();ask();return;}
+    if(done)return;
+    const k=+x.dataset.k;
+    if(multi){
+      if(!Array.isArray(it.pick))it.pick=[];
+      it.pick=it.pick.includes(k)?it.pick.filter(v=>v!==k):[...it.pick,k];
+      save();ask();return;
+    }
+    it.pick=k;
+    if(ex){save();ask();return}
+    it.checked=true;
+    bumpDone();
+    const w=bank.wrong.indexOf(it.id);
+    if(isCorrect(it.pick,q)){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(it.id);
+    save();ask();
+  });
+  if($('check'))$('check').onclick=()=>{
+    if(!picked.length||picked.some(v=>v===null||v===undefined)){alert(q.type==='matching'?'Barcha mosliklarni tanlang.':'Kamida bitta javobni tanlang.');return}
+    if(q.type==='order'&&picked.length!==q.o.length){alert('Barcha variantlarni ketma-ketlikka joylashtiring.');return}
+    it.checked=true;
+    bumpDone();
+    const w=bank.wrong.indexOf(it.id);
+    if(isCorrect(picked,q)){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(it.id);
+    save();ask();
+  };
+  if($('prev'))$('prev').onclick=()=>{s.i--;save();ask()};
+  if(ex){
+    const tick=()=>{const left=Math.ceil((s.end-Date.now())/1000);if(left<=0){finish();return false}
+      $('clock').textContent=`Qoldi: ${left/60|0}:${String(left%60).padStart(2,'0')}`;return true};
+    if(!tick())return;timer=setInterval(tick,1000);
+  }
+  if(done||ex)$('next').onclick=()=>{if(s.i+1<s.items.length){s.i++;save();ask()}else finish()};
+}
+
+function finish(){
+  const s=db.session,bank=db.banks[s.b];
+  const bad=s.items.filter(x=>!isCorrect(x.pick,bank.qs[x.id])).map(x=>x.id),total=s.items.length,good=total-bad.length;
+  clearInterval(timer);
+  if(s.end){bumpDone(s.items.filter(x=>x.pick!==null && x.pick!==undefined && (!Array.isArray(x.pick)||x.pick.length)).length)}
+  if(s.end)s.items.forEach(x=>{const w=bank.wrong.indexOf(x.id);if(isCorrect(x.pick,bank.qs[x.id])){if(w>=0)bank.wrong.splice(w,1)}else if(w<0)bank.wrong.push(x.id)});
+  bank.hist=[...(bank.hist||[]),Math.round(good/total*100)].slice(-5);
+  db.session=null;save();
+  app.innerHTML=`<h1>Natija: ${Math.round(good/total*100)}%</h1><div class="box"><p>To‘g‘ri: ${good} ta<br>Xato: ${bad.length} ta</p>
+  <div class="row">${bad.length?'<button class="main" id="fix">Xatolar ustida ishlash</button>':''}<button id="back">Bosh sahifa</button></div></div>`;
+  app.insertAdjacentHTML('beforeend',s.items.filter(x=>!isCorrect(x.pick,bank.qs[x.id])).map(x=>{const q=bank.qs[x.id],p=Array.isArray(x.pick)?x.pick:x.pick===null?[]:[x.pick];return `<div class="box"><p class="q">${esc(q.q)}</p>${q.image?`<img class="q-image" src="${q.image}" alt="Savol rasmi">`:""}<p>Sizning javobingiz: ${p.length?p.map(k=>esc(q.o[k])).join(', '):'belgilanmagan'}<br><b>To‘g‘ri javob: ${correctSet(q).map(k=>esc(q.o[k])).join(', ')}</b></p></div>`}).join(''));
+  $('back').onclick=home;
+  if(bad.length)$('fix').onclick=()=>start(s.b,[...bad],true,true);
+}
+
+
+/* ===== Qo‘shimcha o‘quv platformasi funksiyalari ===== */
+const EXTRA_KEY='testMashqExtra1';
+let extra={favorites:{},goal:100,done:{},flashIndex:0,flashShow:false,flashOrder:null};
+try{extra={...extra,...JSON.parse(localStorage.getItem(EXTRA_KEY)||'{}')}}catch(e){}
+function saveExtra(){try{localStorage.setItem(EXTRA_KEY,JSON.stringify(extra))}catch(e){}}
+const today=()=>new Date().toISOString().slice(0,10);
+const icon=(name)=>({home:'⌂',chart:'▥',star:'★',cards:'▣',search:'⌕',target:'◎',trophy:'♜',book:'▤',image:'▧',download:'⇩',sun:'☼',moon:'☾',list:'☷',check:'✓',back:'←',flag:'⚑',heart:'♡'}[name]||'•');
+const favKey=(b,id)=>`${b}:${id}`;
+function allStats(){let qs=0,attempts=0,avg=[];db.banks.forEach(b=>{qs+=b.qs.length;attempts+=(b.hist||[]).length;avg.push(...(b.hist||[]))});return {banks:db.banks.length,qs,attempts,avg:avg.length?Math.round(avg.reduce((a,v)=>a+v,0)/avg.length):0,favs:Object.keys(extra.favorites).filter(k=>extra.favorites[k]).length,done:extra.done[today()]||0}}
+function bumpDone(n=1){extra.done[today()]=(extra.done[today()]||0)+n;saveExtra()}
+function enhancementCSS(){if($('extra-css'))return;const st=document.createElement('style');st.id='extra-css';st.textContent=`
+:root{--glow:color-mix(in srgb,var(--acc) 18%,transparent)}
+body{background-image:radial-gradient(ellipse at 8% 0%,var(--glow),transparent 34%),radial-gradient(ellipse at 95% 18%,color-mix(in srgb,#d9468f 10%,transparent),transparent 28%)}
+.box,.feature-card,.stat-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;animation:rise .38s both}
+.box:hover,.feature-card:hover,.stat-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #0000000d;border-color:var(--acc)}
+button{transition:transform .16s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}button:active{transform:scale(.97)}
+.opt{transition:all .2s ease;animation:rise .25s both}.opt:hover{transform:translateX(3px)}
+@keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{50%{box-shadow:0 0 0 7px var(--glow)}}
+.top-icons{display:flex;justify-content:center;gap:9px;margin:10px 0 16px;flex-wrap:wrap}.top-icons button{width:44px;height:44px;padding:5px;border-radius:12px;font-size:1.2rem;background:var(--card);border-color:var(--line)}.device-pc main{max-width:1100px}.device-pc .feature-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.device-mobile main{max-width:430px;padding:20px 14px}.device-mobile .dash{grid-template-columns:repeat(2,minmax(0,1fr))}.device-mobile .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.device-switch{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 14px}.device-switch-label{font-size:.82rem;color:var(--mut);margin-right:auto}.device-switch button{padding:8px 13px;border-radius:10px;font-size:.88rem}.device-switch button.active{background:var(--acc);border-color:var(--acc);color:white;font-weight:700}@media(max-width:520px){.device-switch{justify-content:center;flex-wrap:wrap}.device-switch-label{width:100%;text-align:center;margin:0}}.contact-link{display:block;text-align:center;padding:18px;color:var(--acc);font-weight:800;text-decoration:none}.extra-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.brand{font-size:1.1rem;font-weight:800;letter-spacing:-.04em}.brand small{display:block;color:var(--mut);font-size:.72rem;font-weight:500;letter-spacing:0}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.stat-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;min-width:0}.stat-icon{font-size:1.25rem;color:var(--acc)}.stat-num{font-size:1.35rem;font-weight:800;line-height:1.3}.stat-label{font-size:.72rem;color:var(--mut)}
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}.feature-card{border:1px solid var(--line);background:var(--card);border-radius:13px;padding:13px;text-align:left;min-height:86px}.feature-card b{display:block;font-size:.9rem}.feature-card span{font-size:1.3rem;color:var(--acc);display:block;margin-bottom:3px}.feature-card small{color:var(--mut)}
+.offline-info{border-style:dashed}.offline-info p{margin:5px 0}.extra-input{width:100%;margin:8px 0}.pill{display:inline-flex;border-radius:999px;padding:3px 9px;background:var(--glow);font-size:.75rem;color:var(--acc)}
+.nav-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:12px 0}.nav-dot{min-height:34px;padding:4px;border-radius:8px;font-size:.8rem}.nav-dot.answered{background:var(--ok);border-color:var(--okb)}.nav-dot.current{outline:2px solid var(--acc)}.nav-dot.flagged{box-shadow:inset 0 -3px #d97706}
+.flash-stage{max-width:720px;margin:22px auto 14px}.flash-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--mut);font-size:.86rem}.flash-progress{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:12px 0 22px}.flash-progress>span{display:block;height:100%;background:linear-gradient(90deg,#5b45e0,#d9468f);border-radius:99px;transition:width .35s ease}.flash-wrap{perspective:1200px;margin:18px 0}.flash-card{position:relative;min-height:300px;display:grid;place-items:center;text-align:center;padding:34px 28px;border-radius:24px;border:1px solid color-mix(in srgb,var(--acc) 24%,var(--line));background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--acc) 7%,var(--card)));font-size:1.28rem;font-weight:650;cursor:pointer;box-shadow:0 20px 55px #3825a51a;transition:transform .65s cubic-bezier(.2,.75,.2,1);transform-style:preserve-3d;user-select:none}.flash-card.flipped{transform:rotateY(180deg)}.flash-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:34px 28px;backface-visibility:hidden;-webkit-backface-visibility:hidden}.flash-face small{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:800}.flash-face p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.flash-back{transform:rotateY(180deg);color:var(--okb)}.flash-hint{font-size:.82rem;color:var(--mut);font-weight:450}.flash-actions{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap}.flash-actions button{min-width:46px}.flash-main{min-width:180px!important}.flash-toolbar{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:16px}.flash-toolbar button{font-size:.88rem}.flash-key{font-size:.78rem;color:var(--mut);text-align:center;margin-top:14px}.flash-card:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+
+.achievement{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:4px;font-size:.8rem}.achievement.lock{opacity:.42;filter:grayscale(1)}
+@media(max-width:520px){main{padding:20px 13px}.dash{grid-template-columns:repeat(2,minmax(0,1fr))}.nav-grid{grid-template-columns:repeat(6,1fr)}h1{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+`;document.head.appendChild(st)}
+function renderDashboard(){
+ const st=allStats(),goal=Math.max(1,+extra.goal||100),pct=Math.min(100,Math.round(st.done/goal*100));
+ const earned=[st.attempts>=1?'🎯 Birinchi test':'',st.attempts>=5?'🔥 5 ta test':'',st.avg>=80?'🏅 80%+ natija':'',st.favs>=5?'⭐ 5 ta sevimli savol':''].filter(Boolean);
+ const html=`<section id="extra-dashboard"><div class="device-switch"><span class="device-switch-label">Ko‘rinish rejimi</span><button type="button" id="mode-pc" aria-pressed="false">🖥️ PC rejimi</button><button type="button" id="mode-mobile" aria-pressed="false">📱 Smartfon rejimi</button></div><div class="extra-head"><div class="brand">🩺 MedTest <small>Bilimingizni sinang, natijangizni kuzating</small></div><div class="row"><span id="network-state" class="pill" aria-live="polite">${navigator.onLine?'● Online':'● Offline'}</span><button id="pwa-install" title="Ilovani o‘rnatish">📲 O‘rnatish</button></div></div>
+  <div class="dash"><div class="stat-card"><div class="stat-icon">▤</div><div class="stat-num">${st.banks}</div><div class="stat-label">Test to‘plami</div></div><div class="stat-card"><div class="stat-icon">❔</div><div class="stat-num">${st.qs}</div><div class="stat-label">Jami savollar</div></div><div class="stat-card"><div class="stat-icon">％</div><div class="stat-num">${st.avg}%</div><div class="stat-label">O‘rtacha natija</div></div><div class="stat-card"><div class="stat-icon">★</div><div class="stat-num">${st.favs}</div><div class="stat-label">Sevimlilar</div></div></div>
+ <div class="box"><div class="row" style="justify-content:space-between"><b>🎯 Bugungi maqsad</b><span class="pill">${st.done}/${goal} savol</span></div><progress max="100" value="${pct}"></progress><div class="row"><label class="mut">Maqsad: <input id="daily-goal" type="number" min="1" max="1000" value="${goal}" style="width:75px"></label><span class="mut">${pct}% bajarildi</span></div></div>
+ <div class="box offline-info"><b>📴 Offline rejim</b><p class="mut">Yuklangan testlar, javoblar, sevimlilar va statistika ushbu qurilmada saqlanadi. Birinchi marta ilovani internet bilan ochib, resurslar yuklanishini kuting.</p><small id="storage-state" class="mut">Qurilma xotirasi tekshirilmoqda…</small></div><div class="feature-grid"><button class="feature-card" id="open-upload"><span>⬆️</span><b>Test yuklash</b><small>DOCX, TXT yoki PDF fayl</small></button><button class="feature-card" id="open-tests"><span>📚</span><b>Saqlangan testlar</b><small>${st.banks} ta test to‘plami</small></button><button class="feature-card" id="open-stats"><span>📊</span><b>Statistika</b><small>Natijalar tahlili</small></button><button class="feature-card" id="open-favs"><span>⭐</span><b>Sevimli savollar</b><small>${st.favs} ta saqlangan</small></button><button class="feature-card" id="open-flash"><span>🃏</span><b>Flashcards</b><small>Kartochka bilan yodlash</small></button><button class="feature-card" id="open-achieve"><span>🏆</span><b>Yutuqlar</b><small>${earned.length} ta ochilgan</small></button></div><a class="contact-link" href="https://t.me/raufov_7" target="_blank" rel="noopener">Bog‘lanish · Xondamir</a></section>`;
+ app.insertAdjacentHTML('afterbegin',html);
+ $('pwa-install').onclick=async()=>{if(window.__installPrompt){window.__installPrompt.prompt();await window.__installPrompt.userChoice;window.__installPrompt=null}else alert('O‘rnatish uchun sayt HTTPS yoki localhost orqali ochilishi kerak. Brauzer menyusidan “Ilovani o‘rnatish” yoki “Add to Home Screen”ni tanlang.');};
+ $('daily-goal').onchange=()=>{extra.goal=Math.max(1,Math.min(1000,+$('daily-goal').value||100));saveExtra();home()};
+ $('open-upload').onclick=showUpload;
+ $('open-tests').onclick=showSavedTests;
+ $('open-stats').onclick=showStats;$('open-favs').onclick=showFavorites;$('open-flash').onclick=showFlashcards;$('open-achieve').onclick=showAchievements;
+ const search=document.createElement('div');search.className='box';search.innerHTML=`<b>🔎 Savollar va testlarni qidirish</b><input id="global-search" class="extra-input" placeholder="Savol yoki fan nomini yozing..."/><div id="search-results" class="mut"></div>`;
+ $('extra-dashboard').after(search);$('global-search').oninput=searchEverywhere;
+}
+function setDeviceMode(mode){
+ if(mode!=='pc'&&mode!=='mobile')mode='pc';
+ document.body.classList.toggle('device-pc',mode==='pc');
+ document.body.classList.toggle('device-mobile',mode==='mobile');
+ try{localStorage.setItem('medtest-device-mode',mode)}catch(e){}
+ const pc=$('mode-pc'),mobile=$('mode-mobile');
+ if(pc){pc.classList.toggle('active',mode==='pc');pc.setAttribute('aria-pressed',String(mode==='pc'))}
+ if(mobile){mobile.classList.toggle('active',mode==='mobile');mobile.setAttribute('aria-pressed',String(mode==='mobile'))}
+}
+function enhanceHome(){enhancementCSS();renderDashboard();
+ let savedMode='';try{savedMode=localStorage.getItem('medtest-device-mode')||''}catch(e){}
+ setDeviceMode(savedMode||(window.matchMedia('(max-width: 700px)').matches?'mobile':'pc'));
+ $('mode-pc').onclick=()=>setDeviceMode('pc');
+ $('mode-mobile').onclick=()=>setDeviceMode('mobile');
+ const net=$('network-state');if(net){const paint=()=>{net.textContent=navigator.onLine?'● Online':'● Offline';net.style.background=navigator.onLine?'var(--ok)':'var(--no)';net.style.color=navigator.onLine?'var(--okb)':'var(--nob)'};paint();window.addEventListener('online',paint);window.addEventListener('offline',paint)}
+ const st=$('storage-state');if(st&&navigator.storage?.estimate){navigator.storage.estimate().then(x=>{const used=Math.round((x.usage||0)/1048576*10)/10;const quota=Math.round((x.quota||0)/1048576);st.textContent=`Qurilmada taxminan ${used} MB ishlatilmoqda${quota?` · ${quota} MB ajratilgan`:''}.`}).catch(()=>{st.textContent='Mahalliy xotira faol.'})}
+}
+function searchEverywhere(){const q=$('global-search').value.trim().toLowerCase(),out=$('search-results');if(!q){out.textContent='Qidirish uchun so‘z kiriting.';return}let hits=[];db.banks.forEach((b,bi)=>b.qs.forEach((x,qi)=>{if((x.q+' '+x.o.join(' ')).toLowerCase().includes(q))hits.push({b:bi,id:qi,name:b.name,q:x.q})}));out.innerHTML=hits.slice(0,30).map(x=>`<button class="opt" data-find="${x.b}:${x.id}"><span>${esc(x.name)}</span><span>${esc(x.q)}</span></button>`).join('')||'Mos savol topilmadi.';out.querySelectorAll('[data-find]').forEach(el=>el.onclick=()=>{const [b,id]=el.dataset.find.split(':').map(Number);start(b,[id],false,false,0)})}
+function showUpload(){
+ app.innerHTML=`<h1>⬆️ Test yuklash</h1><div class="box"><p class="mut">DOCX, TXT yoki PDF faylni tanlang. Rasmlar va savollar fayldan ajratib olinadi.</p><input type="file" id="file" accept=".docx,.pdf,.txt"><p id="msg" class="mut">Hozircha fayl tanlanmagan.</p><button id="upload-back">← Bosh sahifa</button></div>`;
+ $('upload-back').onclick=home;
+ $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{await importTestFile(f,$('msg'))}catch(err){$('msg').textContent='Xato: '+err.message}};
+}
+function showSavedTests(){
+ app.innerHTML=`<h1>📚 Saqlangan testlar</h1>${db.banks.map((b,i)=>`<div class="box"><h2>${esc(b.name)}</h2><p class="mut">${b.qs.length} ta savol · xatolar: ${b.wrong.length} ta${b.hist?'<br>Oxirgi natijalar: '+b.hist.join('%, ')+'%':''}</p><div class="row"><button class="main" data-s="${i}">Test boshlash</button>${b.wrong.length?`<button data-w="${i}">Xatolar ustida ishlash</button>`:''}<button data-d="${i}">O‘chirish</button></div></div>`).join('')||'<div class="box">Hozircha saqlangan test yo‘q. “Test yuklash” orqali DOCX yoki PDF qo‘shing.</div>'}<button id="tests-back">← Bosh sahifa</button>`;
+ $('tests-back').onclick=home;
+ app.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>setup(+x.dataset.s));
+ app.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>start(+x.dataset.w,[...db.banks[x.dataset.w].wrong],true,true));
+ app.querySelectorAll('[data-d]').forEach(x=>x.onclick=()=>{if(x.textContent!=='Rostdan o‘chirilsinmi?'){x.textContent='Rostdan o‘chirilsinmi?';return}db.banks.splice(+x.dataset.d,1);db.session=null;save();showSavedTests()});
+}
+function showStats(){const st=allStats();app.innerHTML=`<h1>📊 Statistika</h1><div class="box"><div class="dash"><div class="stat-card"><div class="stat-num">${st.attempts}</div><div class="stat-label">Test urinishlari</div></div><div class="stat-card"><div class="stat-num">${st.avg}%</div><div class="stat-label">O‘rtacha natija</div></div><div class="stat-card"><div class="stat-num">${st.qs}</div><div class="stat-label">Savollar</div></div><div class="stat-card"><div class="stat-num">${st.done}</div><div class="stat-label">Bugun ishlangan</div></div></div>${db.banks.map(b=>`<p><b>${esc(b.name)}</b><br><span class="mut">${b.qs.length} savol · ${b.wrong.length} xato · Natijalar: ${(b.hist||[]).map(v=>v+'%').join(' / ')||'hali yo‘q'}</span></p>`).join('')||'Hozircha statistika yo‘q.'}<button id="stats-print" class="main">🖨️ Hisobotni PDF saqlash</button> <button id="stats-back">← Orqaga</button></div>`;$('stats-back').onclick=home;$('stats-print').onclick=()=>window.print()}
+function showFavorites(){let list=[];Object.keys(extra.favorites).filter(k=>extra.favorites[k]).forEach(k=>{const [b,id]=k.split(':').map(Number);if(db.banks[b]?.qs[id])list.push({b,id,q:db.banks[b].qs[id]})});app.innerHTML=`<h1>⭐ Sevimli savollar</h1><div class="box">${list.map(x=>`<div class="box"><b>${esc(x.q.q)}</b><p class="mut">${esc(db.banks[x.b].name)}</p><button data-favtest="${x.b}:${x.id}">Ishlash</button><button data-unfav="${x.b}:${x.id}">Olib tashlash</button></div>`).join('')||'Hozircha saqlangan savollar yo‘q.'}<button id="fav-back">← Orqaga</button></div>`;$('fav-back').onclick=home;app.querySelectorAll('[data-favtest]').forEach(x=>x.onclick=()=>{const [b,id]=x.dataset.favtest.split(':').map(Number);start(b,[id],false,false,0)});app.querySelectorAll('[data-unfav]').forEach(x=>x.onclick=()=>{delete extra.favorites[x.dataset.unfav];saveExtra();showFavorites()})}
+function showFlashcards(){
+ let source=[];db.banks.forEach((b,bi)=>b.qs.forEach((q,id)=>source.push({b:bi,id,q})));
+ if(!source.length){app.innerHTML='<h1>🃏 Flashcards</h1><div class="box">Avval test faylini yuklang.<p><button id="fcback">Orqaga</button></p></div>';$('fcback').onclick=home;return}
+ if(!Array.isArray(extra.flashOrder)||extra.flashOrder.length!==source.length||extra.flashOrder.some(i=>i<0||i>=source.length))extra.flashOrder=source.map((_,i)=>i);
+ const list=extra.flashOrder.map(i=>source[i]);
+ let idx=Math.max(0,Math.min(extra.flashIndex||0,list.length-1)),x=list[idx],ans=correctSet(x.q).map(k=>x.q.o[k]).join('\n');
+ const shown=!!extra.flashShow,pct=Math.round((idx+1)/list.length*100);
+ app.innerHTML=`<section class="flash-stage">
+ <div class="extra-head"><div><div class="brand">🃏 Flashcards</div><small class="mut">Faol eslab qolish orqali o‘rganing</small></div><button id="fc-back" title="Bosh sahifa">← Orqaga</button></div>
+ <div class="flash-topline"><span>${idx+1} / ${list.length} kartochka</span><span>${pct}%</span></div><div class="flash-progress"><span style="width:${pct}%"></span></div>
+ <div class="flash-topline"><span class="pill">${esc(db.banks[x.b].name)}</span><span>${shown?'Javob tomoni':'Savol tomoni'}</span></div>
+ <div class="flash-wrap"><div class="flash-card ${shown?'flipped':''}" id="flash-card" role="button" tabindex="0" aria-label="Kartochkani ag‘darish">
+ <div class="flash-face"><small>✦ SAVOL</small><p>${esc(x.q.q)}</p>${x.q.image?`<img class="q-image" src="${x.q.image}" alt="Savol rasmi">`:""}<span class="flash-hint">Javobni ko‘rish uchun kartochkani bosing</span></div>
+ <div class="flash-face flash-back"><small>✓ JAVOB</small><p>${esc(ans)}</p><span class="flash-hint">Qayta savolga o‘tish uchun bosing</span></div>
+ </div></div>
+ <div class="flash-actions"><button id="fc-prev" aria-label="Oldingi kartochka">←</button><button class="main flash-main" id="fc-flip">${shown?'Savolni ko‘rish':'Javobni ko‘rish'}</button><button id="fc-next" aria-label="Keyingi kartochka">→</button></div>
+ <div class="flash-toolbar"><button id="fc-hint">💡 Maslahat</button><button id="fc-speak">🔊 O‘qib berish</button><button id="fc-shuffle">🔀 Aralashtirish</button><button id="fc-restart">↺ Qayta boshlash</button></div>
+ <div id="fc-message" class="flash-key">Kartochkani bosib javobni oching · Klaviaturada ← → tugmalari bilan o‘ting</div>
+ </section>`;
+ const flip=()=>{extra.flashShow=!extra.flashShow;saveExtra();showFlashcards()};
+ $('flash-card').onclick=flip;$('flash-card').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}};$('fc-flip').onclick=flip;
+ $('fc-prev').onclick=()=>{extra.flashIndex=(idx-1+list.length)%list.length;extra.flashShow=false;saveExtra();showFlashcards()};
+ $('fc-next').onclick=()=>{extra.flashIndex=(idx+1)%list.length;extra.flashShow=false;saveExtra();showFlashcards()};
+ $('fc-shuffle').onclick=()=>{extra.flashOrder=shuffle([...extra.flashOrder]);extra.flashIndex=0;extra.flashShow=false;saveExtra();showFlashcards()};
+ $('fc-restart').onclick=()=>{extra.flashIndex=0;extra.flashShow=false;extra.flashOrder=source.map((_,i)=>i);saveExtra();showFlashcards()};
+ $('fc-hint').onclick=()=>{const clue=ans.split('\n').map(a=>'• '+(a.trim()?a.trim()[0]+'…':'')+' ('+a.length+' belgi)').join('  ');$('fc-message').textContent=shown?'Maslahat: javobni yopib, savolga yana bir bor mustaqil javob bering.':'Javobga ishora: '+clue};
+ $('fc-speak').onclick=()=>{if(!('speechSynthesis' in window)){ $('fc-message').textContent='Bu brauzer ovozli o‘qishni qo‘llab-quvvatlamaydi.';return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((shown?'Javob. ':'Savol. ')+(shown?ans:x.q.q));u.lang='uz-UZ';u.rate=.92;speechSynthesis.speak(u);$('fc-message').textContent='🔊 Ovozli o‘qish boshlandi.'};
+ $('fc-back').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();home()};
+ document.onkeydown=e=>{if(e.target.matches('input,textarea,select'))return;if(e.key==='ArrowRight')$('fc-next')?.click();if(e.key==='ArrowLeft')$('fc-prev')?.click();if(e.key===' '){e.preventDefault();$('fc-flip')?.click()}};
+}
+function showAchievements(){const st=allStats(),items=[['🎯','Birinchi qadam',st.attempts>=1],['🔥','5 ta test',st.attempts>=5],['🏅','80% natija',st.avg>=80],['⭐','5 ta sevimli savol',st.favs>=5],['📚','100 ta savol bazada',st.qs>=100],['🌞','Kunlik maqsad',st.done>=Math.max(1,+extra.goal||100)]];app.innerHTML=`<h1>🏆 Yutuqlar</h1><div class="box">${items.map(x=>`<span class="achievement ${x[2]?'':'lock'}">${x[0]} ${x[1]} ${x[2]?'✓':'🔒'}</span>`).join('')}<p class="mut">Yangi yutuqlarni ochish uchun test ishlashda davom eting.</p><button id="ach-back">← Orqaga</button></div>`;$('ach-back').onclick=home}
+function enhanceQuiz(){
+ enhancementCSS();const s=db.session;if(!s)return;const bank=db.banks[s.b],it=s.items[s.i],q=bank.qs[it.id];
+ const star=!!extra.favorites[favKey(s.b,it.id)];const tools=document.createElement('div');tools.className='row';tools.style.margin='10px 0';tools.innerHTML=`<button id="fav-toggle">${star?'★ Saqlangan':'☆ Sevimliga'}</button><button id="nav-toggle">☷ Savollar navigatori</button>`;
+ const card=app.querySelector('.box');card?.appendChild(tools);
+ $('fav-toggle').onclick=()=>{const k=favKey(s.b,it.id);if(extra.favorites[k])delete extra.favorites[k];else extra.favorites[k]=true;saveExtra();enhanceQuiz()};
+ $('nav-toggle').onclick=()=>{let old=$('question-nav');if(old){old.remove();return}const nav=document.createElement('div');nav.id='question-nav';nav.className='nav-grid';nav.innerHTML=s.items.map((v,i)=>`<button class="nav-dot ${i===s.i?'current':''} ${v.checked?'answered':''}" data-jump="${i}">${i+1}</button>`).join('');tools.after(nav);nav.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{s.i=+b.dataset.jump;save();ask()})};
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__installPrompt=e});
+if(navigator.storage?.persist){navigator.storage.persist().catch(()=>{});}
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline rejimni yoqib bo‘lmadi:',err)));
+const oldHome=home;home=function(){oldHome();enhanceHome()};
+const oldAsk=ask;ask=function(){oldAsk();enhanceQuiz()};
+
+home();
+</script>
+</body>
+</html>
