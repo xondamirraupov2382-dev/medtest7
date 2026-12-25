@@ -1,4 +1,4 @@
-const CACHE='medtest-shell-v2';
+const CACHE='medtest-shell-v3';
 const CORE=['./index.html','./manifest.json','./icon.svg'];
 const REMOTE=[
  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
